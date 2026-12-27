@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Gestão de Microcrédito & Penhor</title>
+  <link rel="stylesheet" href="./css/style.css" />
+  <style>
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+    .modal-backdrop.hidden {
+      display: none;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+    .modal-card h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+    .aviso-chave-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #d97706;
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+    .parcelas-preview-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+    .parcelas-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .parcela-chip {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px 8px;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .caixa-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .badge.VENCIDA {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .modo-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .disabled-dono {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- PORTAL DE ACESSO (LOGIN / CADASTRO / RECUPERAR SENHA) -->
+  <div id="auth-gate" class="auth-gate">
+    <div class="auth-card">
+      <h2>MicroCrédito — Acesso do Sistema</h2>
+      <p class="help-text">Login online com Supabase (máx. 2 dispositivos: Dono + Funcionário) e operações offline-first. Mensalidade: <strong>230 MT</strong>.</p>
+
+      <div class="auth-tabs">
+        <button type="button" class="btn btn-secondary auth-tab-btn active" data-auth="login">Login</button>
+        <button type="button" class="btn btn-secondary auth-tab-btn" data-auth="cadastro">Cadastrar (30 Dias Grátis)</button>
+        <button type="button" class="btn btn-secondary auth-tab-btn" data-auth="recuperar">Recuperar Senha</button>
+      </div>
+
+      <form id="form-login" class="auth-form">
+        <div class="field">
+          <label>Email *</label>
+          <input type="email" id="login-email" required />
+        </div>
+        <div class="field">
+          <label>Senha *</label>
+          <input type="password" id="login-senha" required />
+        </div>
+        <div class="field">
+          <label for="login-role-view">Modo deste Dispositivo</label>
+          <select id="login-role-view">
+            <option value="operador" selected>Operador / Balcão (Escrita & Sync)</option>
+            <option value="dono">Dono / Acompanhamento (Apenas Consulta)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Entrar no Sistema</button>
+      </form>
+
+      <form id="form-cadastro-conta" class="auth-form hidden">
+        <div class="field">
+          <label>Nome da Microcrédito *</label>
+          <input type="text" id="cad-nome-mc" placeholder="Ex: Crédito Rápido Lda" required />
+        </div>
+        <div class="field">
+          <label>Nome do Responsável / Admin *</label>
+          <input type="text" id="cad-nome-admin" required />
+        </div>
+        <div class="field">
+          <label>Email *</label>
+          <input type="email" id="cad-email" required />
+        </div>
+        <div class="field">
+          <label>Senha (mín. 6 caracteres no Supabase) *</label>
+          <input type="password" id="cad-senha" minlength="6" required />
+        </div>
+        <button type="submit" class="btn btn-success" style="width:100%;">Criar Conta & Ativar 30 Dias Grátis</button>
+      </form>
+
+      <form id="form-recuperar-senha" class="auth-form hidden">
+        <div class="field">
+          <label>Email Cadastrado *</label>
+          <input type="email" id="rec-email" required />
+        </div>
+        <div class="field">
+          <label>Nome da Microcrédito *</label>
+          <input type="text" id="rec-nome-mc" placeholder="Ex: Crédito Rápido Lda" required />
+        </div>
+        <div class="field">
+          <label>Nova Senha (opcional no Supabase)</label>
+          <input type="password" id="rec-nova-senha" minlength="6" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Enviar Link de Recuperação</button>
+      </form>
+
+      <div id="auth-feedback" class="help-text" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL DE PAGAMENTO (MÉTODO EM LISTA + REFERÊNCIA) -->
+  <div id="modal-pagamento" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card">
+      <h3>Registar Pagamento</h3>
+      <form id="form-modal-pagamento">
+        <input type="hidden" id="pag-emprestimo-id" />
+        <div class="field">
+          <label for="pag-valor">Valor a Pagar *</label>
+          <input type="number" step="0.01" min="0.01" id="pag-valor" required />
+        </div>
+        <div class="field">
+          <label for="pag-metodo">Método de pagamento *</label>
+          <select id="pag-metodo" required>
+            <option value="Numerário">Numerário</option>
+            <option value="M-Pesa">M-Pesa</option>
+            <option value="e-Mola">e-Mola</option>
+            <option value="Transferência Bancária">Transferência Bancária</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="pag-referencia">Referência / ID Transação (Opcional)</label>
+          <input type="text" id="pag-referencia" placeholder="Ex: MPESA-984321 ou Recibo" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="btn-cancelar-pagamento">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Confirmar Pagamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DE ATIVAÇÃO / RENOVAÇÃO DE CHAVE (230 MT) -->
+  <div id="modal-licenca" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card">
+      <h3>Ativar / Renovar Chave (230 MT)</h3>
+      <div class="aviso-chave-box">
+        <div><strong>ID da Conta / Microcrédito:</strong> <span id="modal-lic-id">---</span></div>
+        <p style="margin: 8px 0 0;">
+          Para renovar envia o valor 230 MT para <strong>875096046</strong> &amp; <strong>842381540</strong> e envia o comprovativo no WhatsApp junto com o teu ID.
+        </p>
+      </div>
+      <form id="form-modal-licenca">
+        <div class="field">
+          <label for="input-chave-licenca">Chave de Ativação *</label>
+          <input type="text" id="input-chave-licenca" placeholder="Ex: LIC-MCD94CF70B-C1-..." autocomplete="off" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="btn-cancelar-licenca">Fechar</button>
+          <button type="submit" class="btn btn-warn">Ativar Chave</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <h2>MicroCrédito</h2>
+        <span>Gestão & Penhor (30%)</span>
+      </div>
+      <nav class="nav-menu">
+        <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
+        <button class="nav-btn" data-tab="clientes">Clientes & BI</button>
+        <button class="nav-btn" data-tab="emprestimos">Propostas & Contratos</button>
+        <button class="nav-btn" data-tab="renovacoes">Renovar (30% Juros)</button>
+        <button class="nav-btn" data-tab="devedores">Devedores & Penhor</button>
+      </nav>
+
+      <div id="box-licenca-sidebar" class="licenca-box">
+        <div><strong>ID:</strong> <span id="lic-id-texto">---</span></div>
+        <div><strong>Acesso:</strong> <span id="lic-dias-texto">0 dias</span></div>
+        <div><strong>Mensalidade:</strong> 230 MT</div>
+        <button type="button" class="btn btn-warn" id="btn-ativar-chave" style="margin-top:8px; width:100%;">Ativar Chave (230 MT)</button>
+        <button type="button" class="btn btn-secondary" id="btn-terminar-sessao" style="margin-top:6px; width:100%;">Terminar Sessão</button>
+        <button type="button" id="btn-expirar-teste" title="Simular expiração do prazo para testar licença" style="margin-top:8px; width:100%; background:transparent; border:1px dashed rgba(255,255,255,0.22); color:rgba(255,255,255,0.65); font-size:11px; padding:4px 6px; border-radius:4px; cursor:pointer;">Expirar prazo (teste)</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <h1 id="page-title">Dashboard</h1>
+        <div class="topbar-actions">
+          <span id="modo-operacao-badge" class="modo-badge">Operador • Offline</span>
+          <button type="button" class="btn btn-secondary" id="btn-sincronizar-agora">Sincronizar</button>
+          <div id="status-msg" class="status-msg hidden"></div>
+        </div>
+      </header>
+
+      <!-- ABA 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-section active">
+        <div class="cards-grid" id="dashboard-cards"></div>
+
+        <div class="caixa-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Fecho de Caixa do Dia</h3>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <input type="month" id="filtro-mes-relatorio" />
+                <button type="button" class="btn btn-primary" id="btn-relatorio-mensal">Relatório Mensal (PDF)</button>
+                <button type="button" class="btn btn-secondary" id="btn-gerar-backup">Backup Local</button>
+              </div>
+            </div>
+            <div id="resumo-fecho-caixa" class="help-text" style="margin-bottom: 10px;">A carregar fecho de caixa...</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Método</th>
+                    <th>Qtd</th>
+                    <th>Total Hoje (MT)</th>
+                  </tr>
+                </thead>
+                <tbody id="tabela-caixa-metodos"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Alertas de Vencimento (Próximos 7 Dias & Vencidas)</h3>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Contrato / Cliente</th>
+                    <th>Parcela</th>
+                    <th>Vencimento</th>
+                    <th>Valor (MT)</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="tabela-alertas-vencimento"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 2: CLIENTES & BI (MANUAL + FOTO FRENTE/VERSO OCR) -->
+      <section id="tab-clientes" class="tab-section">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Cadastrar Cliente (Manual ou Foto do BI Frente/Verso com OCR)</h3>
+            <button type="button" class="btn btn-primary btn-plus" id="btn-toggle-cliente" aria-expanded="false">+</button>
+          </div>
+
+          <div id="box-form-cliente" class="collapsible-form hidden">
+            <div class="ocr-box">
+              <label><strong>Leitura Automática por Foto do BI — Frente e Verso (OCR Offline):</strong></label>
+              <div class="form-grid" style="margin-top: 8px; margin-bottom: 8px;">
+                <div class="field">
+                  <label for="ocr-frente-input">Foto da Frente do BI</label>
+                  <input type="file" id="ocr-frente-input" accept="image/*" />
+                </div>
+                <div class="field">
+                  <label for="ocr-verso-input">Foto do Verso do BI</label>
+                  <input type="file" id="ocr-verso-input" accept="image/*" />
+                </div>
+              </div>
+              <div class="ocr-row">
+                <button type="button" id="btn-ler-ocr" class="btn btn-secondary">Ler Frente & Verso do BI</button>
+              </div>
+              <p id="ocr-feedback" class="help-text">Selecione a foto da frente e/ou do verso do BI e clique em "Ler Frente & Verso do BI" para preencher os campos automaticamente (ou preencha manualmente abaixo).</p>
+              <div class="preview-row" style="display: flex; gap: 12px; flex-wrap: wrap;">
+                <img id="ocr-preview-frente" class="img-preview hidden" alt="Pré-visualização da Frente do BI" />
+                <img id="ocr-preview-verso" class="img-preview hidden" alt="Pré-visualização do Verso do BI" />
+              </div>
+            </div>
+
+            <form id="form-cliente" enctype="multipart/form-data">
+              <input type="hidden" name="bi_frente_existente" id="bi_frente_existente" />
+              <input type="hidden" name="bi_verso_existente" id="bi_verso_existente" />
+              <div class="form-grid">
+                <div class="field">
+                  <label>Nome Completo *</label>
+                  <input type="text" name="nome_completo" id="cli-nome" required />
+                </div>
+                <div class="field">
+                  <label>Número do BI *</label>
+                  <input type="text" name="numero_bi" id="cli-bi" required />
+                </div>
+                <div class="field">
+                  <label>Telefone Principal *</label>
+                  <input type="text" name="telefone_principal" id="cli-tel" required />
+                </div>
+                <div class="field">
+                  <label>Telefone Alternativo</label>
+                  <input type="text" name="telefone_alternativo" id="cli-tel2" />
+                </div>
+                <div class="field">
+                  <label>Data de Nascimento</label>
+                  <input type="text" name="data_nascimento" id="cli-nasc" placeholder="DD/MM/AAAA" />
+                </div>
+                <div class="field">
+                  <label>Data de Emissão do BI</label>
+                  <input type="text" name="data_emissao_bi" id="cli-emissao" placeholder="DD/MM/AAAA" />
+                </div>
+                <div class="field">
+                  <label>Data de Validade do BI</label>
+                  <input type="text" name="data_validade_bi" id="cli-validade" placeholder="DD/MM/AAAA" />
+                </div>
+                <div class="field">
+                  <label>Género</label>
+                  <select name="genero" id="cli-genero">
+                    <option value="">Selecionar...</option>
+                    <option value="Masculino">Masculino</option>
+                    <option value="Feminino">Feminino</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Naturalidade</label>
+                  <input type="text" name="naturalidade" id="cli-nat" />
+                </div>
+                <div class="field span-2">
+                  <label>Endereço / Residência *</label>
+                  <input type="text" name="endereco" id="cli-end" required />
+                </div>
+                <div class="field">
+                  <label>Foto BI (Frente)</label>
+                  <input type="file" name="bi_frente" accept="image/*" />
+                </div>
+                <div class="field">
+                  <label>Foto BI (Verso)</label>
+                  <input type="file" name="bi_verso" accept="image/*" />
+                </div>
+                <div class="field span-2">
+                  <label>Observações</label>
+                  <input type="text" name="observacoes" id="cli-obs" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Guardar Cliente</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Clientes Cadastrados</h3>
+            <input type="text" id="busca-cliente" placeholder="Pesquisar por nome, BI ou telefone..." />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nome</th>
+                  <th>Nº BI</th>
+                  <th>Telefone</th>
+                  <th>Endereço</th>
+                  <th>BI Foto</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-clientes"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 3: PROPOSTAS, PENHORES, APROVAÇÃO & PRESTAÇÕES -->
+      <section id="tab-emprestimos" class="tab-section">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Nova Proposta de Empréstimo</h3>
+            <button type="button" class="btn btn-primary btn-plus" id="btn-toggle-proposta" aria-expanded="false">+</button>
+          </div>
+
+          <div id="box-form-proposta" class="collapsible-form hidden">
+            <form id="form-proposta" enctype="multipart/form-data">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Cliente *</label>
+                  <select name="cliente_id" id="prop-cliente" required></select>
+                </div>
+                <div class="field">
+                  <label>Valor Solicitado (Capital - MT) *</label>
+                  <input type="number" step="0.01" min="1" name="valor_solicitado" id="prop-valor" placeholder="Ex: 50000" required />
+                </div>
+                <div class="field">
+                  <label>Modalidade de Pagamento</label>
+                  <select name="modalidade_pagamento" id="prop-modalidade">
+                    <option value="UNICO">Pagamento Único (Ciclo 30 dias)</option>
+                    <option value="PRESTACOES">Em Prestações / Parcelas</option>
+                  </select>
+                </div>
+                <div class="field hidden" id="campo-ciclo-meses">
+                  <label>Duração em Meses (Atalho)</label>
+                  <select id="prop-meses-atalho">
+                    <option value="">Personalizado (Dias / Parcelas)</option>
+                    <option value="1">1 Mês (30 dias)</option>
+                    <option value="3">3 Meses (90 dias)</option>
+                    <option value="6">6 Meses (180 dias)</option>
+                    <option value="12">12 Meses (360 dias)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Prazo Total (Dias)</label>
+                  <input type="number" min="1" name="prazo_dias" id="prop-prazo" value="30" />
+                </div>
+                <div class="field hidden" id="campo-num-prestacoes">
+                  <label>Número de Parcelas</label>
+                  <input type="number" min="2" max="60" name="num_prestacoes" id="prop-parcelas" value="12" />
+                </div>
+                <div class="field hidden" id="campo-tipo-calculo">
+                  <label>Regra de Cálculo das Parcelas</label>
+                  <select name="tipo_calculo_parcela" id="prop-tipo-calculo">
+                    <option value="JURO_FIXO_30">Juros Fixos de 30% sobre o Capital</option>
+                    <option value="PARCELA_ALVO">Simular Parcela Mensal / Alvo (MT)</option>
+                  </select>
+                </div>
+                <div class="field hidden" id="campo-parcela-alvo">
+                  <label>Valor da Parcela Alvo (MT)</label>
+                  <input type="number" step="0.01" min="1" name="valor_parcela_alvo" id="prop-parcela-alvo" placeholder="Ex: 5300" />
+                </div>
+                <div class="field">
+                  <label>Método de Pagamento</label>
+                  <select name="metodo_pagamento" id="prop-metodo">
+                    <option value="Numerário">Numerário</option>
+                    <option value="M-Pesa">M-Pesa</option>
+                    <option value="e-Mola">e-Mola</option>
+                    <option value="Transferência Bancária">Transferência Bancária</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Categoria do Bem *</label>
+                  <select name="categoria_bem" id="prop-bem-cat" required>
+                    <option value="">Selecionar categoria...</option>
+                    <option value="Electrodomésticos">Electrodomésticos</option>
+                    <option value="Viaturas / Carros">Viaturas / Carros</option>
+                    <option value="Motocicletas">Motocicletas</option>
+                    <option value="Telemóveis / Smartphones">Telemóveis / Smartphones</option>
+                    <option value="Computadores / Eletrónicos">Computadores / Eletrónicos</option>
+                    <option value="Joias / Ouro">Joias / Ouro</option>
+                    <option value="Mobiliário">Mobiliário</option>
+                    <option value="Ferramentas / Equipamentos">Ferramentas / Equipamentos</option>
+                    <option value="Outros">Outros</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Descrição do Bem em Penhor *</label>
+                  <input type="text" name="descricao_bem" id="prop-bem-desc" placeholder="Ex: Televisor LED 43, Toyota Corolla, iPhone..." required />
+                </div>
+                <div class="field">
+                  <label>Marca / Modelo</label>
+                  <input type="text" name="marca_modelo" id="prop-bem-marca" />
+                </div>
+                <div class="field">
+                  <label>Nº de Série / Matrícula / Identificação</label>
+                  <input type="text" name="numero_serie" id="prop-bem-serie" />
+                </div>
+                <div class="field">
+                  <label>Estado de Conservação</label>
+                  <select name="estado_conservacao" id="prop-bem-estado">
+                    <option value="Excelente">Excelente</option>
+                    <option value="Bom" selected>Bom</option>
+                    <option value="Razoável">Razoável</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Valor Avaliado do Penhor (MT) *</label>
+                  <input type="number" step="0.01" min="1" name="valor_avaliado" id="prop-bem-valor" required />
+                </div>
+                <div class="field">
+                  <label>Foto do Bem em Penhor</label>
+                  <input type="file" name="foto_bem" accept="image/*" />
+                </div>
+              </div>
+
+              <div class="simulador-box" id="simulador-emprestimo">
+                <strong>Simulação Automática:</strong>
+                <span id="sim-detalhes">Capital: 0,00 MT | Juros (30%): 0,00 MT | Total a Pagar: 0,00 MT</span>
+              </div>
+
+              <div id="box-preview-parcelas" class="parcelas-preview-box hidden">
+                <strong>Pré-visualização do Plano de Parcelas (no Contrato):</strong>
+                <div id="lista-preview-parcelas" class="parcelas-preview-grid"></div>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="margin-top: 12px;">Registar Proposta</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Empréstimos & Contratos</h3>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <input type="text" id="busca-emprestimo" placeholder="Pesquisar contrato, cliente, BI ou penhor..." />
+              <select id="filtro-status-emp">
+                <option value="TODOS">Todos os Estados</option>
+                <option value="PENDENTE">Pendentes</option>
+                <option value="ATIVO">Ativos</option>
+                <option value="VENCIDO">Vencidos</option>
+                <option value="LIQUIDADO">Liquidados</option>
+                <option value="EXECUTADO">Executados</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Contrato</th>
+                  <th>Cliente</th>
+                  <th>Penhor</th>
+                  <th>Capital</th>
+                  <th>Total (c/ Juros)</th>
+                  <th>Saldo</th>
+                  <th>Vencimento</th>
+                  <th>Estado</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-emprestimos"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="painel-prestacoes" class="panel hidden">
+          <div class="panel-header">
+            <h3 id="titulo-prestacoes">Plano de Prestações</h3>
+            <button type="button" class="btn btn-secondary" id="btn-fechar-prestacoes">Fechar</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Parcela</th>
+                  <th>Valor</th>
+                  <th>Vencimento</th>
+                  <th>Estado</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-prestacoes"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 4: RENOVAR EMPRÉSTIMO (30% DE JUROS) -->
+      <section id="tab-renovacoes" class="tab-section">
+        <div class="panel">
+          <h3>Renovar Empréstimo (Pagamento Obrigatório de 30% de Juros)</h3>
+          <form id="form-renovacao">
+            <div class="form-grid">
+              <div class="field span-2">
+                <label>Selecionar Empréstimo Ativo ou Vencido *</label>
+                <select id="ren-emprestimo" required></select>
+              </div>
+              <div class="field">
+                <label>Juros Obrigatórios (30% do Capital)</label>
+                <input type="text" id="ren-juros-obrigatorios" readonly />
+              </div>
+              <div class="field">
+                <label>Valor Pago de Juros (30%) *</label>
+                <input type="number" step="0.01" id="ren-valor-pago" required />
+              </div>
+              <div class="field">
+                <label>Método de Pagamento</label>
+                <select id="ren-metodo">
+                  <option value="Numerário">Numerário</option>
+                  <option value="M-Pesa">M-Pesa</option>
+                  <option value="e-Mola">e-Mola</option>
+                  <option value="Transferência Bancária">Transferência Bancária</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Referência / Comprovativo (Opcional)</label>
+                <input type="text" id="ren-referencia" placeholder="Ex: MPESA-112233" />
+              </div>
+              <div class="field span-2">
+                <label>Observação</label>
+                <input type="text" id="ren-obs" placeholder="Ex: Renovação por mais 30 dias" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Confirmar Renovação (+30 Dias)</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ABA 5: LISTA DE DEVEDORES & EXECUÇÃO DE PENHOR -->
+      <section id="tab-devedores" class="tab-section">
+        <div class="panel">
+          <h3>Devedores com Prazo Vencido & Bens em Penhor</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Contrato</th>
+                  <th>Cliente / BI</th>
+                  <th>Telefone</th>
+                  <th>Dias Atraso</th>
+                  <th>Saldo em Dívida</th>
+                  <th>Bem em Penhor</th>
+                  <th>Estado Penhor</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-devedores"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module">
+    import { SupabaseSyncManager } from './js/supabase-sync.js';
+    window.SupabaseSyncManager = SupabaseSyncManager;
+  </script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

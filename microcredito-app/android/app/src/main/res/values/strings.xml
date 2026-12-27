@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MicroCredito</string>
+    <string name="title_activity_main">MicroCredito</string>
+    <string name="package_name">mz.microcredito.app</string>
+    <string name="custom_url_scheme">mz.microcredito.app</string>
+</resources>
