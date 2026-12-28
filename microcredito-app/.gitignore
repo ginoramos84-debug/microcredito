@@ -1,0 +1,26 @@
+﻿# Dependências e builds
+node_modules/
+android/app/build/
+android/.gradle/
+dist/
+build/
+
+# Base de dados local e ficheiros gerados
+*.db
+*.sqlite
+*.sqlite3
+*.journal
+backups/
+uploads/
+contratos/
+recibos/
+relatorios/
+por.traineddata
+
+# Ambiente, logs e sistema operativo
+.env
+.env.*
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
