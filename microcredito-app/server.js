@@ -20,8 +20,16 @@ const {
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const PROTO_LOCAL_MODE =
+  String(process.env.PROTO_LOCAL_MODE || process.env.GITHUB_PROTO || '').toLowerCase() === 'true';
 
-app.use(cors());
+app.use(
+  cors({
+    origin: '*',
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Session-Token']
+  })
+);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -32,6 +40,14 @@ app.use('/contratos', express.static(path.join(__dirname, 'contratos')));
 app.use('/recibos', express.static(path.join(__dirname, 'recibos')));
 app.use('/relatorios', express.static(path.join(__dirname, 'relatorios')));
 app.use('/backups', express.static(path.join(__dirname, 'backups')));
+
+app.get('/api/health', (req, res) => {
+  res.json({
+    ok: true,
+    modo: PROTO_LOCAL_MODE ? 'proto-local' : 'padrao',
+    timestamp: new Date().toISOString()
+  });
+});
 
 // Configuração de upload com Multer
 const storage = multer.diskStorage({
@@ -241,7 +257,11 @@ function calcularPlanoParcelamento({
 function obterLicencaUsuario(usuarioId) {
   if (!usuarioId) return avaliarEstadoLicenca(null);
   const row = db.prepare(`SELECT * FROM licenca_sistema WHERE usuario_id = ?`).get(usuarioId);
-  return avaliarEstadoLicenca(row);
+  const avaliada = avaliarEstadoLicenca(row);
+  if (PROTO_LOCAL_MODE) {
+    return { ...avaliada, ativa: true, proto_local: true };
+  }
+  return avaliada;
 }
 
 function extrairToken(req) {
@@ -258,6 +278,7 @@ function autenticarEVerificarLicenca(req, res, next) {
   const caminhoRelativo = req.path || '';
 
   const rotasPublicasAuth = [
+    '/api/health',
     '/api/auth/status',
     '/api/auth/cadastro',
     '/api/auth/login',
@@ -265,6 +286,7 @@ function autenticarEVerificarLicenca(req, res, next) {
     '/api/admin/gerar-chave'
   ];
   const rotasRelativasPublicas = [
+    '/health',
     '/auth/status',
     '/auth/cadastro',
     '/auth/login',
@@ -281,6 +303,14 @@ function autenticarEVerificarLicenca(req, res, next) {
 
   const token = extrairToken(req);
   if (!token) {
+    if (PROTO_LOCAL_MODE) {
+      const primeiroUser = db.prepare(`SELECT id, nome, email FROM utilizadores ORDER BY id ASC LIMIT 1`).get();
+      if (primeiroUser) {
+        req.usuarioId = primeiroUser.id;
+        req.utilizador = primeiroUser;
+        return next();
+      }
+    }
     return res.status(401).json({
       erro: 'Sessão não iniciada. Faça login para aceder aos dados da conta.',
       codigo_auth: 'SEM_SESSAO'
@@ -308,6 +338,7 @@ function autenticarEVerificarLicenca(req, res, next) {
   const rotasLicencaLivres = ['/api/licenca/ativar'];
   const rotasRelativasLicencaLivres = ['/licenca/ativar'];
   if (
+    PROTO_LOCAL_MODE ||
     rotasLicencaLivres.includes(caminhoOriginal) ||
     rotasRelativasLicencaLivres.includes(caminhoRelativo)
   ) {
@@ -422,7 +453,13 @@ app.get('/api/auth/status', (req, res) => {
   }
 
   const temUsuarios = db.prepare(`SELECT COUNT(*) AS total FROM utilizadores`).get().total > 0;
-  res.json({ autenticado: Boolean(utilizador), utilizador, licenca, temUsuarios });
+  res.json({
+    autenticado: Boolean(utilizador),
+    utilizador,
+    licenca,
+    temUsuarios,
+    proto_local: PROTO_LOCAL_MODE
+  });
 });
 
 app.post('/api/auth/cadastro', (req, res) => {
@@ -1460,6 +1497,16 @@ app.post('/api/backup', (req, res) => {
   }
 });
 
+// Fallback SPA para rotas não-API (evita 404 ao recarregar no frontend)
+app.use((req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ erro: 'Rota da API não encontrada.' });
+  }
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
 app.listen(PORT, () => {
-  console.log(`Servidor de Microcrédito & Penhor ativo em http://localhost:${PORT}`);
+  console.log(
+    `Servidor de Microcrédito & Penhor ativo em http://localhost:${PORT} (modo: ${PROTO_LOCAL_MODE ? 'proto-local' : 'padrao'})`
+  );
 });

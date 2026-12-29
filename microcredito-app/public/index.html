@@ -101,14 +101,108 @@
       opacity: 0.55;
       pointer-events: none;
     }
+
+    /* Dashboard Interativo */
+    .dash-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+    }
+    .quick-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dash-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: #475569;
+    }
+    .kpi-interactive {
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+      position: relative;
+    }
+    .kpi-interactive:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    }
+    .kpi-interactive.active-kpi {
+      outline: 2px solid #2563eb;
+      background: #f8fafc;
+    }
+    .kpi-hint {
+      display: block;
+      margin-top: 6px;
+      font-size: 11px;
+      color: #64748b;
+    }
+    .chart-card {
+      margin-top: 14px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .chart-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chart-tab-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+    }
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .pill-btn {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .pill-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+    .alert-search {
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12.5px;
+      min-width: 180px;
+    }
+    .chart-tooltip {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: #334155;
+      min-height: 18px;
+    }
   </style>
 </head>
 <body>
-  <!-- PORTAL DE ACESSO (LOGIN / CADASTRO / RECUPERAR SENHA) -->
+  <!-- PORTAL DE ACESSO (LOGIN / CADASTRO / RECUPERAR SENHA - MODO LOCAL) -->
   <div id="auth-gate" class="auth-gate">
     <div class="auth-card">
-      <h2>MicroCrédito — Acesso do Sistema</h2>
-      <p class="help-text">Login online com Supabase (máx. 2 dispositivos: Dono + Funcionário) e operações offline-first. Mensalidade: <strong>230 MT</strong>.</p>
+      <h2>MicroCrédito — Protótipo Local</h2>
+      <p class="help-text">Modo GitHub Pages sem Supabase: dados guardados localmente no navegador (com exportação/importação JSON). Mensalidade referência: <strong>230 MT</strong>.</p>
 
       <div class="auth-tabs">
         <button type="button" class="btn btn-secondary auth-tab-btn active" data-auth="login">Login</button>
@@ -119,16 +213,16 @@
       <form id="form-login" class="auth-form">
         <div class="field">
           <label>Email *</label>
-          <input type="email" id="login-email" required />
+          <input type="email" id="login-email" value="demo@microcredito.mz" required />
         </div>
         <div class="field">
           <label>Senha *</label>
-          <input type="password" id="login-senha" required />
+          <input type="password" id="login-senha" value="123456" required />
         </div>
         <div class="field">
           <label for="login-role-view">Modo deste Dispositivo</label>
           <select id="login-role-view">
-            <option value="operador" selected>Operador / Balcão (Escrita & Sync)</option>
+            <option value="operador" selected>Operador / Balcão (Escrita & Backup)</option>
             <option value="dono">Dono / Acompanhamento (Apenas Consulta)</option>
           </select>
         </div>
@@ -149,10 +243,10 @@
           <input type="email" id="cad-email" required />
         </div>
         <div class="field">
-          <label>Senha (mín. 6 caracteres no Supabase) *</label>
-          <input type="password" id="cad-senha" minlength="6" required />
+          <label>Senha (mín. 4 caracteres) *</label>
+          <input type="password" id="cad-senha" minlength="4" required />
         </div>
-        <button type="submit" class="btn btn-success" style="width:100%;">Criar Conta & Ativar 30 Dias Grátis</button>
+        <button type="submit" class="btn btn-success" style="width:100%;">Criar Conta Local & Ativar 30 Dias</button>
       </form>
 
       <form id="form-recuperar-senha" class="auth-form hidden">
@@ -165,17 +259,17 @@
           <input type="text" id="rec-nome-mc" placeholder="Ex: Crédito Rápido Lda" required />
         </div>
         <div class="field">
-          <label>Nova Senha (opcional no Supabase)</label>
-          <input type="password" id="rec-nova-senha" minlength="6" />
+          <label>Nova Senha *</label>
+          <input type="password" id="rec-nova-senha" minlength="4" required />
         </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;">Enviar Link de Recuperação</button>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Redefinir Senha Local</button>
       </form>
 
       <div id="auth-feedback" class="help-text" style="margin-top:12px;"></div>
     </div>
   </div>
 
-  <!-- MODAL DE PAGAMENTO (MÉTODO EM LISTA + REFERÊNCIA) -->
+  <!-- MODAL DE PAGAMENTO -->
   <div id="modal-pagamento" class="modal-backdrop hidden" aria-hidden="true">
     <div class="modal-card">
       <h3>Registar Pagamento</h3>
@@ -219,7 +313,7 @@
       <form id="form-modal-licenca">
         <div class="field">
           <label for="input-chave-licenca">Chave de Ativação *</label>
-          <input type="text" id="input-chave-licenca" placeholder="Ex: LIC-MCD94CF70B-C1-..." autocomplete="off" required />
+          <input type="text" id="input-chave-licenca" placeholder="Ex: PROTO-30D" autocomplete="off" required />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" id="btn-cancelar-licenca">Fechar</button>
@@ -257,24 +351,54 @@
       <header class="topbar">
         <h1 id="page-title">Dashboard</h1>
         <div class="topbar-actions">
-          <span id="modo-operacao-badge" class="modo-badge">Operador • Offline</span>
-          <button type="button" class="btn btn-secondary" id="btn-sincronizar-agora">Sincronizar</button>
+          <span id="modo-operacao-badge" class="modo-badge">Operador • Local</span>
+          <button type="button" class="btn btn-secondary" id="btn-sincronizar-agora">Exportar JSON</button>
+          <label class="btn btn-secondary" style="cursor:pointer; margin:0;">
+            Importar JSON
+            <input type="file" id="input-importar-json" accept="application/json,.json" class="hidden" />
+          </label>
           <div id="status-msg" class="status-msg hidden"></div>
         </div>
       </header>
 
-      <!-- ABA 1: DASHBOARD -->
+      <!-- ABA 1: DASHBOARD INTERATIVO -->
       <section id="tab-dashboard" class="tab-section active">
+        <div class="dash-toolbar">
+          <div class="quick-actions">
+            <button type="button" class="btn btn-primary" id="qa-novo-cliente">+ Novo Cliente</button>
+            <button type="button" class="btn btn-success" id="qa-nova-proposta">+ Nova Proposta</button>
+            <button type="button" class="btn btn-secondary" id="qa-ver-devedores">Devedores</button>
+            <button type="button" class="btn btn-secondary" id="qa-limpar-filtro">Limpar Filtro</button>
+          </div>
+          <div class="dash-meta">
+            <span id="dash-filtro-ativo">Filtro: Todos</span>
+            <span>•</span>
+            <span id="dash-ultima-sync">DB: localStorage</span>
+          </div>
+        </div>
+
         <div class="cards-grid" id="dashboard-cards"></div>
+
+        <div class="chart-card">
+          <div class="panel-header">
+            <h3>Resumo Visual da Carteira & Caixa</h3>
+            <div class="chart-tabs">
+              <button type="button" class="btn btn-secondary chart-tab-btn active" data-chart="carteira">Carteira (MT)</button>
+              <button type="button" class="btn btn-secondary chart-tab-btn" data-chart="metodos">Entradas Hoje</button>
+            </div>
+          </div>
+          <div id="dash-chart-container"></div>
+          <div id="dash-chart-tooltip" class="chart-tooltip">Passe ou clique numa barra para ver o detalhe.</div>
+        </div>
 
         <div class="caixa-grid">
           <div class="panel">
             <div class="panel-header">
               <h3>Fecho de Caixa do Dia</h3>
-              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <div class="caixa-toolbar" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                 <input type="month" id="filtro-mes-relatorio" />
-                <button type="button" class="btn btn-primary" id="btn-relatorio-mensal">Relatório Mensal (PDF)</button>
-                <button type="button" class="btn btn-secondary" id="btn-gerar-backup">Backup Local</button>
+                <button type="button" class="btn btn-primary" id="btn-relatorio-mensal">Imprimir Resumo</button>
+                <button type="button" class="btn btn-secondary" id="btn-gerar-backup">Backup JSON</button>
               </div>
             </div>
             <div id="resumo-fecho-caixa" class="help-text" style="margin-bottom: 10px;">A carregar fecho de caixa...</div>
@@ -294,7 +418,13 @@
 
           <div class="panel">
             <div class="panel-header">
-              <h3>Alertas de Vencimento (Próximos 7 Dias & Vencidas)</h3>
+              <h3>Alertas de Vencimento</h3>
+              <div class="filter-pills">
+                <button type="button" class="pill-btn active" data-alerta-filtro="TODOS">Todos</button>
+                <button type="button" class="pill-btn" data-alerta-filtro="VENCIDA">Vencidas</button>
+                <button type="button" class="pill-btn" data-alerta-filtro="PROX_7D">Próx. 7d</button>
+                <input type="text" id="busca-alerta-venc" class="alert-search" placeholder="Filtrar cliente/contrato..." />
+              </div>
             </div>
             <div class="table-wrap">
               <table>
@@ -314,17 +444,17 @@
         </div>
       </section>
 
-      <!-- ABA 2: CLIENTES & BI (MANUAL + FOTO FRENTE/VERSO OCR) -->
+      <!-- ABA 2: CLIENTES & BI -->
       <section id="tab-clientes" class="tab-section">
         <div class="panel">
           <div class="panel-header">
-            <h3>Cadastrar Cliente (Manual ou Foto do BI Frente/Verso com OCR)</h3>
+            <h3>Cadastrar Cliente (Manual ou Foto do BI Frente/Verso com OCR Local)</h3>
             <button type="button" class="btn btn-primary btn-plus" id="btn-toggle-cliente" aria-expanded="false">+</button>
           </div>
 
           <div id="box-form-cliente" class="collapsible-form hidden">
             <div class="ocr-box">
-              <label><strong>Leitura Automática por Foto do BI — Frente e Verso (OCR Offline):</strong></label>
+              <label><strong>Leitura Automática por Foto do BI — Frente e Verso (OCR Local):</strong></label>
               <div class="form-grid" style="margin-top: 8px; margin-bottom: 8px;">
                 <div class="field">
                   <label for="ocr-frente-input">Foto da Frente do BI</label>
@@ -338,14 +468,14 @@
               <div class="ocr-row">
                 <button type="button" id="btn-ler-ocr" class="btn btn-secondary">Ler Frente & Verso do BI</button>
               </div>
-              <p id="ocr-feedback" class="help-text">Selecione a foto da frente e/ou do verso do BI e clique em "Ler Frente & Verso do BI" para preencher os campos automaticamente (ou preencha manualmente abaixo).</p>
+              <p id="ocr-feedback" class="help-text">Selecione a foto da frente e/ou do verso do BI e clique em "Ler Frente & Verso do BI" para extrair texto no navegador.</p>
               <div class="preview-row" style="display: flex; gap: 12px; flex-wrap: wrap;">
                 <img id="ocr-preview-frente" class="img-preview hidden" alt="Pré-visualização da Frente do BI" />
                 <img id="ocr-preview-verso" class="img-preview hidden" alt="Pré-visualização do Verso do BI" />
               </div>
             </div>
 
-            <form id="form-cliente" enctype="multipart/form-data">
+            <form id="form-cliente">
               <input type="hidden" name="bi_frente_existente" id="bi_frente_existente" />
               <input type="hidden" name="bi_verso_existente" id="bi_verso_existente" />
               <div class="form-grid">
@@ -395,11 +525,11 @@
                 </div>
                 <div class="field">
                   <label>Foto BI (Frente)</label>
-                  <input type="file" name="bi_frente" accept="image/*" />
+                  <input type="file" name="bi_frente" id="cli-bi-frente" accept="image/*" />
                 </div>
                 <div class="field">
                   <label>Foto BI (Verso)</label>
-                  <input type="file" name="bi_verso" accept="image/*" />
+                  <input type="file" name="bi_verso" id="cli-bi-verso" accept="image/*" />
                 </div>
                 <div class="field span-2">
                   <label>Observações</label>
@@ -443,7 +573,7 @@
           </div>
 
           <div id="box-form-proposta" class="collapsible-form hidden">
-            <form id="form-proposta" enctype="multipart/form-data">
+            <form id="form-proposta">
               <div class="form-grid">
                 <div class="field">
                   <label>Cliente *</label>
@@ -460,16 +590,6 @@
                     <option value="PRESTACOES">Em Prestações / Parcelas</option>
                   </select>
                 </div>
-                <div class="field hidden" id="campo-ciclo-meses">
-                  <label>Duração em Meses (Atalho)</label>
-                  <select id="prop-meses-atalho">
-                    <option value="">Personalizado (Dias / Parcelas)</option>
-                    <option value="1">1 Mês (30 dias)</option>
-                    <option value="3">3 Meses (90 dias)</option>
-                    <option value="6">6 Meses (180 dias)</option>
-                    <option value="12">12 Meses (360 dias)</option>
-                  </select>
-                </div>
                 <div class="field">
                   <label>Prazo Total (Dias)</label>
                   <input type="number" min="1" name="prazo_dias" id="prop-prazo" value="30" />
@@ -477,17 +597,6 @@
                 <div class="field hidden" id="campo-num-prestacoes">
                   <label>Número de Parcelas</label>
                   <input type="number" min="2" max="60" name="num_prestacoes" id="prop-parcelas" value="12" />
-                </div>
-                <div class="field hidden" id="campo-tipo-calculo">
-                  <label>Regra de Cálculo das Parcelas</label>
-                  <select name="tipo_calculo_parcela" id="prop-tipo-calculo">
-                    <option value="JURO_FIXO_30">Juros Fixos de 30% sobre o Capital</option>
-                    <option value="PARCELA_ALVO">Simular Parcela Mensal / Alvo (MT)</option>
-                  </select>
-                </div>
-                <div class="field hidden" id="campo-parcela-alvo">
-                  <label>Valor da Parcela Alvo (MT)</label>
-                  <input type="number" step="0.01" min="1" name="valor_parcela_alvo" id="prop-parcela-alvo" placeholder="Ex: 5300" />
                 </div>
                 <div class="field">
                   <label>Método de Pagamento</label>
@@ -539,7 +648,7 @@
                 </div>
                 <div class="field">
                   <label>Foto do Bem em Penhor</label>
-                  <input type="file" name="foto_bem" accept="image/*" />
+                  <input type="file" name="foto_bem" id="prop-bem-foto" accept="image/*" />
                 </div>
               </div>
 
@@ -592,33 +701,12 @@
             </table>
           </div>
         </div>
-
-        <div id="painel-prestacoes" class="panel hidden">
-          <div class="panel-header">
-            <h3 id="titulo-prestacoes">Plano de Prestações</h3>
-            <button type="button" class="btn btn-secondary" id="btn-fechar-prestacoes">Fechar</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Parcela</th>
-                  <th>Valor</th>
-                  <th>Vencimento</th>
-                  <th>Estado</th>
-                  <th>Ação</th>
-                </tr>
-              </thead>
-              <tbody id="tabela-prestacoes"></tbody>
-            </table>
-          </div>
-        </div>
       </section>
 
       <!-- ABA 4: RENOVAR EMPRÉSTIMO (30% DE JUROS) -->
       <section id="tab-renovacoes" class="tab-section">
         <div class="panel">
-          <h3>Renovar Empréstimo (Pagamento Obrigatório de 30% de Juros)</h3>
+          <h3>Renovar Empréstimo (Pagamento de 30% de Juros)</h3>
           <form id="form-renovacao">
             <div class="form-grid">
               <div class="field span-2">
@@ -626,7 +714,7 @@
                 <select id="ren-emprestimo" required></select>
               </div>
               <div class="field">
-                <label>Juros Obrigatórios (30% do Capital)</label>
+                <label>Juros (30% do Capital)</label>
                 <input type="text" id="ren-juros-obrigatorios" readonly />
               </div>
               <div class="field">
@@ -642,35 +730,26 @@
                   <option value="Transferência Bancária">Transferência Bancária</option>
                 </select>
               </div>
-              <div class="field">
-                <label>Referência / Comprovativo (Opcional)</label>
-                <input type="text" id="ren-referencia" placeholder="Ex: MPESA-112233" />
-              </div>
-              <div class="field span-2">
-                <label>Observação</label>
-                <input type="text" id="ren-obs" placeholder="Ex: Renovação por mais 30 dias" />
-              </div>
             </div>
-            <button type="submit" class="btn btn-primary">Confirmar Renovação (+30 Dias)</button>
+            <button type="submit" class="btn btn-success">Confirmar Renovação (+30 Dias)</button>
           </form>
         </div>
       </section>
 
-      <!-- ABA 5: LISTA DE DEVEDORES & EXECUÇÃO DE PENHOR -->
+      <!-- ABA 5: DEVEDORES & EXECUÇÃO DE PENHOR -->
       <section id="tab-devedores" class="tab-section">
         <div class="panel">
-          <h3>Devedores com Prazo Vencido & Bens em Penhor</h3>
+          <h3>Devedores & Bens Elegíveis para Execução de Penhor</h3>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>Contrato</th>
-                  <th>Cliente / BI</th>
+                  <th>Cliente</th>
                   <th>Telefone</th>
-                  <th>Dias Atraso</th>
-                  <th>Saldo em Dívida</th>
                   <th>Bem em Penhor</th>
-                  <th>Estado Penhor</th>
+                  <th>Saldo Devedor</th>
+                  <th>Vencimento</th>
                   <th>Ações</th>
                 </tr>
               </thead>
@@ -682,11 +761,9 @@
     </main>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script type="module">
-    import { SupabaseSyncManager } from './js/supabase-sync.js';
-    window.SupabaseSyncManager = SupabaseSyncManager;
-  </script>
+  <!-- OCR no navegador para GitHub Pages (sem backend) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="./local-proto-db.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>
